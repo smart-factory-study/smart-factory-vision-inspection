@@ -41,6 +41,10 @@ class Service:
     def __init__(self, config: Config, logger: Logger) -> None:
         self._config = config
         self._log = logger
+        self._predict = None
+        if config.model_path is not None:
+            from .inference import Detector
+            self._predict = Detector(config.model_path)
         self._stopping = False
         self._sub_mid: int | None = None
         # mid → (product_id, timestamp, defect, defect_type, t0)
@@ -137,7 +141,11 @@ class Service:
             t0 = time.monotonic()
             raw = bytes(msg.payload)
             self._log.emit("INFO", "received", topic=msg.topic, bytes=len(raw))
-            outcome = process(raw, self._config.ground_truth_path)
+            if self._predict is None:
+                outcome = process(raw, self._config.ground_truth_path)
+            else:
+                from .inference import inspect_image
+                outcome = inspect_image(raw, self._config.image_root, self._predict)
             product_id, timestamp = outcome.product_id, outcome.timestamp
 
             if outcome.bad_lines > 0:

@@ -46,6 +46,7 @@ class Config:
     ground_truth_path: Path
     log_level: str
     health_file: Path
+    model_path: Path | None = None
 
 
 def _get(env: Mapping[str, str], name: str) -> str:
@@ -94,6 +95,13 @@ def load_config(env: Mapping[str, str]) -> Config:
 
     health_file = Path(_get(env, "HEALTH_FILE"))
 
+    model_path = None
+    if "VISION_MODEL_PATH" in env:
+        model_value = env["VISION_MODEL_PATH"]
+        if not model_value.strip() or not Path(model_value).is_file():
+            raise ConfigError("VISION_MODEL_PATH", "must point to an existing weights file")
+        model_path = Path(model_value)
+
     return Config(
         mqtt_url=mqtt_url,
         mqtt_host=mqtt_host,
@@ -105,4 +113,5 @@ def load_config(env: Mapping[str, str]) -> Config:
         ground_truth_path=image_root / "ground_truth" / "products.jsonl",
         log_level=log_level,
         health_file=health_file,
+        model_path=model_path,
     )

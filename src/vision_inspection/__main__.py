@@ -30,6 +30,7 @@ def main() -> int:
     logger = Logger(config.log_level)
     try:
         from .app import Service, remove_health_file
+        from .inference import MODEL_SOURCE
 
         # 2. started, 기동 확인 파일 정리
         logger.emit(
@@ -40,7 +41,7 @@ def main() -> int:
             subscribe_topic=config.product_created_topic,
             publish_topic=config.vision_result_topic,
             image_root=str(config.image_root),
-            judgement_source=JUDGEMENT_SOURCE,
+            judgement_source=MODEL_SOURCE if config.model_path else JUDGEMENT_SOURCE,
         )
         remove_health_file(config.health_file)
 
