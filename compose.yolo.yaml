@@ -11,3 +11,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      # Replaces the base read-only /data mount: Vision writes Grad-CAM images to gradcam/ only.
+      - type: volume
+        source: image-storage
+        target: /data

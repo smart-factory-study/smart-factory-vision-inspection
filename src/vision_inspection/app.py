@@ -145,7 +145,7 @@ class Service:
                 outcome = process(raw, self._config.ground_truth_path)
             else:
                 from .inference import inspect_image
-                outcome = inspect_image(raw, self._config.image_root, self._predict)
+                outcome = inspect_image(raw, self._config.image_root, self._predict, self._predict.explain)
             product_id, timestamp = outcome.product_id, outcome.timestamp
 
             if outcome.bad_lines > 0:

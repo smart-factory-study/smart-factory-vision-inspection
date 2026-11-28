@@ -91,7 +91,17 @@ and publishes the highest-confidence detection (threshold 0.25), or a normal
 judgement if there is no detection. Output keeps the existing MQTT fields, with
 judgement_source set to YOLOV8 and bbox in original-image pixels. Missing or
 unreadable images produce an error log. Without VISION_MODEL_PATH, the existing
-pass-through path is used. Grad-CAM stays empty in this demo.
+pass-through path is used.
+
+With a model, Vision also writes a Grad-CAM overlay to gradcam/<product_id>.jpg
+(temp file, then rename) and sets gradcam_path. The heatmap averages Grad-CAM of
+the three neck outputs feeding Detect (P3, P4, P5). For a defect it explains the
+detected class score: red marks the region that raised that score. For a normal
+image it explains the highest class score anywhere, so red marks where the model
+came closest to a defect, not a defect. On 71 detected held-out Gazebo defects the
+heatmap peak fell inside the detected box (12 px margin) for 53. A Grad-CAM failure
+leaves gradcam_path null and the judgement is still published. The overlay mounts
+the image volume writable for this; the base composition keeps it read-only.
 
 Build in this repository:
 
