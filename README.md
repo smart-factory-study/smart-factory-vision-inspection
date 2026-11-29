@@ -141,3 +141,6 @@ the demo Compose command:
 The service uses OpenVINO for detection and the matching PyTorch checkpoint
 for Grad-CAM. Benchmark detection and Grad-CAM separately. The detector FPS
 includes input decoding, preprocessing, detection and postprocessing.
+
+The deployed checkpoint, its training data, the Three.js capture tool and the
+evaluation results are described in docs/MODEL.md.
