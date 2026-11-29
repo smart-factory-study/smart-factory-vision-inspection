@@ -123,3 +123,21 @@ metal images came from Gazebo; the interactive demo simulator still renders
 its own Three.js images. The local overlay tries the AI result with the
 existing Operations parser; adoption in the shared contract and pinned
 integration composition remains separate.
+
+
+### OpenVINO INT8 detection
+
+Build with both build arguments to enable the optional CPU backend:
+
+    docker build --build-arg INSTALL_YOLO=1 --build-arg INSTALL_OPENVINO=1 -t vision-inspection:openvino-local .
+
+Set VISION_WEIGHTS to the trusted PyTorch checkpoint used for the export.
+Set VISION_OPENVINO_MODEL to the exported model directory containing its XML,
+BIN and metadata files. Add the following argument after the YOLO overlay in
+the demo Compose command:
+
+    -f ../smart-factory-vision-inspection/compose.openvino.yaml
+
+The service uses OpenVINO for detection and the matching PyTorch checkpoint
+for Grad-CAM. Benchmark detection and Grad-CAM separately. The detector FPS
+includes input decoding, preprocessing, detection and postprocessing.

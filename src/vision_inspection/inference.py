@@ -24,7 +24,7 @@ class Detection:
 class Detector:
     """Load one trusted local checkpoint and return the most confident defect."""
 
-    def __init__(self, model_path: Path) -> None:
+    def __init__(self, model_path: Path, openvino_path: Path | None = None) -> None:
         import torch
         from ultralytics import YOLO, settings
 
@@ -33,9 +33,14 @@ class Detector:
         self.model = YOLO(str(model_path), task="detect")
         if set(self.model.names.values()) != set(DEFECT_TYPES):
             raise ValueError("weights must detect scratch, dent and contamination")
+        self.predictor = self.model
+        if openvino_path is not None:
+            self.predictor = YOLO(str(openvino_path), task="detect")
+            if self.predictor.names != self.model.names:
+                raise ValueError("OpenVINO and PyTorch class mappings must match")
 
     def __call__(self, path: Path) -> Detection | None:
-        result, = self.model.predict(str(path), imgsz=416, device="cpu", conf=0.25, verbose=False)
+        result, = self.predictor.predict(str(path), imgsz=416, device="cpu", conf=0.25, verbose=False)
         if not len(result.boxes):
             return None
         boxes = result.boxes

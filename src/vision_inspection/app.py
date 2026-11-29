@@ -44,7 +44,7 @@ class Service:
         self._predict = None
         if config.model_path is not None:
             from .inference import Detector
-            self._predict = Detector(config.model_path)
+            self._predict = Detector(config.model_path, config.openvino_path)
         self._stopping = False
         self._sub_mid: int | None = None
         # mid → (product_id, timestamp, defect, defect_type, t0)

@@ -1,0 +1,12 @@
+services:
+  vision-inspection:
+    image: vision-inspection:openvino-local
+    environment:
+      VISION_OPENVINO_PATH: /models/best_int8_openvino_model
+    volumes:
+      - type: bind
+        source: ${VISION_OPENVINO_MODEL:?set VISION_OPENVINO_MODEL to the exported model directory}
+        target: /models/best_int8_openvino_model
+        read_only: true
+        bind:
+          create_host_path: false

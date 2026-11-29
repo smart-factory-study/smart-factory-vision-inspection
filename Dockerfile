@@ -10,6 +10,8 @@ RUN if [ "$INSTALL_YOLO" = 1 ]; then \
     rm -rf /var/lib/apt/lists/* && \
     pip install --no-cache-dir torch==2.15.0+cpu torchvision==0.29.2+cpu --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir ultralytics==8.4.220; fi
+ARG INSTALL_OPENVINO=0
+RUN if [ "$INSTALL_OPENVINO" = 1 ]; then pip install --no-cache-dir openvino==2026.4.1; fi
 COPY src/ src/
 HEALTHCHECK --interval=3s --timeout=2s --start-period=10s --retries=3 \
   CMD test -f "$HEALTH_FILE"
