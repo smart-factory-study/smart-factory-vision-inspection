@@ -102,3 +102,18 @@ def test_missing_image_root_is_not_error(tmp_path):
     assert c.image_root == missing
     assert c.ground_truth_path == missing / "ground_truth" / "products.jsonl"
     assert not missing.exists()
+
+
+def test_openvino_path_requires_model_and_xml_bin_pair(tmp_path):
+    weights = tmp_path / "best.pt"
+    weights.write_bytes(b"x")
+    exported = tmp_path / "best_int8_openvino_model"
+    exported.mkdir()
+    with pytest.raises(ConfigError, match="VISION_OPENVINO_PATH"):
+        load_config({"VISION_OPENVINO_PATH": str(exported)})
+    with pytest.raises(ConfigError, match="VISION_OPENVINO_PATH"):
+        load_config({"VISION_MODEL_PATH": str(weights), "VISION_OPENVINO_PATH": str(exported)})
+    (exported / "best.xml").write_text("<net/>")
+    (exported / "best.bin").write_bytes(b"x")
+    c = load_config({"VISION_MODEL_PATH": str(weights), "VISION_OPENVINO_PATH": str(exported)})
+    assert (c.model_path, c.openvino_path) == (weights, exported)

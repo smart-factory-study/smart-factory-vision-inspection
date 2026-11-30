@@ -1,0 +1,17 @@
+services:
+  vision-inspection:
+    image: vision-inspection:yolo-local
+    environment:
+      VISION_MODEL_PATH: /models/best.pt
+      YOLO_CONFIG_DIR: /tmp/ultralytics
+    volumes:
+      - type: bind
+        source: ${VISION_WEIGHTS:?set VISION_WEIGHTS to the checkpoint path}
+        target: /models/best.pt
+        read_only: true
+        bind:
+          create_host_path: false
+      # Replaces the base read-only /data mount: Vision writes Grad-CAM images to gradcam/ only.
+      - type: volume
+        source: image-storage
+        target: /data

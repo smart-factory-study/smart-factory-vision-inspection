@@ -81,3 +81,68 @@ agent.py next → start → plan → execute → verify → retro → finish →
 `.github/workflows/validate-component.yml`이 PR과 main push에서 같은 검사와 도구 테스트를 실행한다. 학습 층만 바꾼 PR은 CI가 승인하고 auto-merge를 켠다.
 
 Shared Snapshot, 원격 Issue 본문 사본, 전체 조회 이력은 commit하지 않는다. `agent/core`는 CI가 원본과의 일치를 검증하는 예외다.
+
+
+## Local YOLO integration demo
+
+Set VISION_MODEL_PATH to a trusted local YOLOv8 detection checkpoint with
+classes scratch, dent and contamination. Vision reads the JPEG in IMAGE_ROOT
+and publishes the highest-confidence detection (threshold 0.25), or a normal
+judgement if there is no detection. Output keeps the existing MQTT fields, with
+judgement_source set to YOLOV8 and bbox in original-image pixels. Missing or
+unreadable images produce an error log. Without VISION_MODEL_PATH, the existing
+pass-through path is used.
+
+With a model, Vision also writes a Grad-CAM overlay to gradcam/<product_id>.jpg
+(temp file, then rename) and sets gradcam_path. The heatmap averages Grad-CAM of
+the three neck outputs feeding Detect (P3, P4, P5). For a defect it explains the
+detected class score: red marks the region that raised that score. For a normal
+image it explains the highest class score anywhere, so red marks where the model
+came closest to a defect, not a defect. Each location is weighted by its own gradient
+(HiResCAM). With the deployed checkpoint the heatmap peak fell inside the detected box
+(12 px margin) for 114 of 114 clean Three.js defects and 150 of 150 Gazebo test defects
+(channel-mean Grad-CAM: 67 and 57). An all-zero map counts as a failure. A Grad-CAM failure
+leaves gradcam_path null and the judgement is still published. The overlay mounts
+the image volume writable for this; the base composition keeps it read-only.
+
+Build in this repository:
+
+    docker build --build-arg INSTALL_YOLO=1 -t vision-inspection:yolo-local .
+
+From the sibling integration repository, with .work/composition.env and the
+pinned runtime images already prepared by the integration harness:
+
+    $env:VISION_WEIGHTS = 'C:\smart-factory-data\vision\pilot-yolov8\metal-adaptation-v1\train\weights\best.pt'
+    $env:MQTT_HOST_PORT = '31883'
+    $env:FSIM_HOST_PORT = '38000'
+    $env:FOPS_HOST_PORT = '38080'
+    docker compose -p sf-yolo-demo --env-file .work/composition.env -f compose.yaml -f ../smart-factory-vision-inspection/compose.yolo.yaml up -d --wait --no-build
+
+The local dashboard is http://localhost:38080 and the simulator is
+http://localhost:38000. This overlay makes the external checkpoint read-only
+and uses the same product-image volume as the other components. The tested
+metal images came from Gazebo; the interactive demo simulator still renders
+its own Three.js images. The local overlay tries the AI result with the
+existing Operations parser; adoption in the shared contract and pinned
+integration composition remains separate.
+
+
+### OpenVINO INT8 detection
+
+Build with both build arguments to enable the optional CPU backend:
+
+    docker build --build-arg INSTALL_YOLO=1 --build-arg INSTALL_OPENVINO=1 -t vision-inspection:openvino-local .
+
+Set VISION_WEIGHTS to the trusted PyTorch checkpoint used for the export.
+Set VISION_OPENVINO_MODEL to the exported model directory containing its XML,
+BIN and metadata files. Add the following argument after the YOLO overlay in
+the demo Compose command:
+
+    -f ../smart-factory-vision-inspection/compose.openvino.yaml
+
+The service uses OpenVINO for detection and the matching PyTorch checkpoint
+for Grad-CAM. Benchmark detection and Grad-CAM separately. The detector FPS
+includes input decoding, preprocessing, detection and postprocessing.
+
+The deployed checkpoint, its training data, the Three.js capture tool and the
+evaluation results are described in docs/MODEL.md.
