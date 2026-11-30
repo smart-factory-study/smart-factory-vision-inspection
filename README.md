@@ -98,8 +98,10 @@ With a model, Vision also writes a Grad-CAM overlay to gradcam/<product_id>.jpg
 the three neck outputs feeding Detect (P3, P4, P5). For a defect it explains the
 detected class score: red marks the region that raised that score. For a normal
 image it explains the highest class score anywhere, so red marks where the model
-came closest to a defect, not a defect. On 71 detected held-out Gazebo defects the
-heatmap peak fell inside the detected box (12 px margin) for 53. A Grad-CAM failure
+came closest to a defect, not a defect. Each location is weighted by its own gradient
+(HiResCAM). With the deployed checkpoint the heatmap peak fell inside the detected box
+(12 px margin) for 114 of 114 clean Three.js defects and 150 of 150 Gazebo test defects
+(channel-mean Grad-CAM: 67 and 57). An all-zero map counts as a failure. A Grad-CAM failure
 leaves gradcam_path null and the judgement is still published. The overlay mounts
 the image volume writable for this; the base composition keeps it read-only.
 
