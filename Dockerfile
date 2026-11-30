@@ -13,6 +13,6 @@ RUN if [ "$INSTALL_YOLO" = 1 ]; then \
 ARG INSTALL_OPENVINO=0
 RUN if [ "$INSTALL_OPENVINO" = 1 ]; then pip install --no-cache-dir openvino==2026.4.1; fi
 COPY src/ src/
-HEALTHCHECK --interval=3s --timeout=2s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=3s --timeout=2s --start-period=60s --retries=3 \
   CMD test -f "$HEALTH_FILE"
 ENTRYPOINT ["python", "-m", "vision_inspection"]
