@@ -3,6 +3,12 @@
 Images, labels, weights and results stay under `C:\smart-factory-data\vision` and are
 not committed. This file records how the deployed model was made and how to check it.
 
+The deployed weights are published as the GitHub release
+[`model-threejs-adaptation-v1`](https://github.com/smart-factory-study/smart-factory-vision-inspection/releases/tag/model-threejs-adaptation-v1):
+`vision-model-threejs-adaptation-v1.zip` holds `best.pt` and `best_int8_openvino_model/`
+(sha256 `00f8c98e2b076ea090470f87b9e15344a847fe7170dfc933b2fa5b931d3d4fd5`).
+Training images and experiment records are not released.
+
 ## Deployed model
 
 - Checkpoint: `threejs-adaptation-v1\train\weights\best.pt` (YOLOv8n, imgsz 416,
