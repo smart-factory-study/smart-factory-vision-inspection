@@ -67,3 +67,41 @@ def test_missing_image_drops_without_running_model(tmp_path, make_pc):
     assert isinstance(result, Drop)
     assert result.reason == "image_unavailable"
     assert result.product_id == "P-00000001"
+
+
+class _FakeYOLO:
+    """Stand-in for ultralytics.YOLO: records predict calls and exposes a model for Grad-CAM."""
+
+    names = {0: "scratch", 1: "dent", 2: "contamination"}
+
+    def __init__(self, path, task):
+        self.path, self.calls = path, []
+        self.model = object()
+
+    def predict(self, source, **kwargs):
+        self.calls.append((getattr(source, "shape", source), kwargs))
+        return []
+
+
+def test_detector_warms_up_both_models_before_first_product(monkeypatch, tmp_path):
+    import sys
+    import types
+
+    import vision_inspection.gradcam as gradcam
+    from vision_inspection.inference import Detector
+
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(set_num_threads=lambda n: None))
+    monkeypatch.setitem(sys.modules, "ultralytics", types.SimpleNamespace(
+        YOLO=_FakeYOLO, settings=types.SimpleNamespace(update=lambda d: None)))
+    explained = []
+
+    def fake_heatmap(net, image, index):
+        explained.append((net, image.shape, index))
+        raise ValueError("Grad-CAM map is empty")  # blank image; warm-up must not fail on it
+
+    monkeypatch.setattr(gradcam, "heatmap", fake_heatmap)
+    d = Detector(tmp_path / "best.pt", tmp_path / "best_int8_openvino_model")
+    assert d.predictor is not d.model
+    assert [c[0] for c in d.predictor.calls] == [(416, 416, 3)]  # OpenVINO compiled before MQTT connect
+    assert d.model.calls == []
+    assert explained == [(d.model.model, (416, 416, 3), None)]  # PyTorch Grad-CAM path loaded too

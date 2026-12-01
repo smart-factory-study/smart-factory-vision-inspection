@@ -38,6 +38,24 @@ class Detector:
             self.predictor = YOLO(str(openvino_path), task="detect")
             if self.predictor.names != self.model.names:
                 raise ValueError("OpenVINO and PyTorch class mappings must match")
+        self._warm_up()
+
+    def _warm_up(self) -> None:
+        """Run detection and Grad-CAM once on a blank image before connecting to MQTT.
+
+        Ultralytics loads and compiles the OpenVINO model on the first predict (about 4 s on CPU),
+        which would make the first products miss the 2 s Vision Result deadline.
+        """
+        import numpy as np
+
+        from .gradcam import heatmap
+
+        blank = np.full((416, 416, 3), 114, np.uint8)
+        self.predictor.predict(blank, imgsz=416, device="cpu", conf=0.25, verbose=False)
+        try:
+            heatmap(self.model.model, blank, None)
+        except ValueError:
+            pass  # a blank image may give an empty map; the model is ready either way
 
     def __call__(self, path: Path) -> Detection | None:
         result, = self.predictor.predict(str(path), imgsz=416, device="cpu", conf=0.25, verbose=False)
